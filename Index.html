@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1b3d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Log Pose — Usopp Edition</title>
+  <style>
+    :root {
+      --page-bg: #0c1836;
+      --card-top: #1f3c7a;
+      --card-bot: #162b59;
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #b8c7e8;
+      --gold: #f5c542;
+      --gold-soft: rgba(245, 197, 66, 0.18);
+      --accent: #38bdf8;
+      --pill-glass: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #132859 0%, var(--page-bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 410px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Tarjeta principal estilo widget punch-card del video */
+    .widget-card {
+      background: linear-gradient(160deg, var(--card-top) 0%, var(--card-bot) 100%);
+      border-radius: 28px;
+      padding: 18px 18px 16px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 18px 36px rgba(3, 8, 24, 0.45);
+    }
+
+    .eyebrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .wallet-pill {
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .hero-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .mascot-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sprite-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .sprite-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    #usoppCanvas {
+      width: 72px;
+      height: 64px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .mascot-img {
+      width: 72px;
+      height: 64px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      display: none;
+    }
+
+    .status-text {
+      font-size: 0.92rem;
+      color: #e2eafb;
+      line-height: 1.3;
+    }
+
+    .status-sub {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Fila de 7 sellos */
+    .stamps-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .stamp-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .stamp-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px dashed rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stamp-slot.filled .stamp-dot {
+      background: rgba(245, 197, 66, 0.22);
+      border: 1.5px solid var(--gold);
+      transform: scale(1.04);
+    }
+
+    .stamp-slot.reward-slot .stamp-dot {
+      background: rgba(255, 255, 255, 0.12);
+      border-style: solid;
+    }
+
+    .stamp-slot.reward-slot.filled .stamp-dot {
+      background: var(--gold);
+      color: #102042;
+    }
+
+    .stamp-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stamp-slot.filled .stamp-label {
+      color: #fff;
+    }
+
+    /* Mini grilla tipo "los 90 días" */
+    .grid-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .dot-grid {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 5px;
+      margin-bottom: 16px;
+    }
+
+    .mini-dot {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .mini-dot.on {
+      background: var(--gold);
+      box-shadow: 0 0 6px rgba(245, 197, 66, 0.55);
+    }
+
+    /* Botones inferiores tipo píldora */
+    .pill-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    .pill-white {
+      background: #ffffff;
+      color: #132859;
+    }
+
+    .pill-glass {
+      background: var(--pill-glass);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Tarjetas secundarias: Log Pose + Radar + Tienda */
+    .card {
+      background: rgba(23, 46, 99, 0.72);
+      border-radius: 24px;
+      padding: 18px;
+      border: 1px solid var(--card-border);
+    }
+
+    .compass-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .compass {
+      width: 82px;
+      height: 82px;
+      min-width: 82px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle, rgba(245, 197, 66, 0.15) 0%, transparent 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.16);
+    }
+
+    .needle {
+      width: 4px;
+      height: 54px;
+      background: linear-gradient(to bottom, #ef4444 50%, #f1f5f9 50%);
+      border-radius: 4px;
+      transform: rotate(35deg);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pin {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+      position: absolute;
+    }
+
+    .compass-info h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .compass-dist {
+      font-size: 0.8rem;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .radar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .radar-dot {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 1.05rem;
+    }
+
+    .radar-dot.active::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .radar-info h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .radar-info p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-gold {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: var(--gold);
+      color: #102042;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .rewards-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .reward {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 10px;
+    }
+
+    .reward:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .reward-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .reward-cost {
+      font-size: 0.76rem;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .redeem-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.78rem;
+      background: var(--gold);
+      color: #102042;
+      cursor: pointer;
+    }
+
+    .redeem-btn:disabled {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #ffffff;
+      color: #102042;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Widget principal estilo punch card -->
+    <section class="widget-card">
+      <div class="eyebrow">
+        <span>🧭 Usopp · Log Pose · Navidad 2026</span>
+        <span class="wallet-pill"><span id="points">500</span> ฿</span>
+      </div>
+
+      <h1 class="hero-title" id="heroTitle">¡Usopp está vigilando!</h1>
+
+      <div class="mascot-row">
+        <button class="sprite-btn" onclick="addStamp()" title="Toca a Usopp para sumar un sello">
+          <canvas id="usoppCanvas" width="20" height="18"></canvas>
+          <img id="usoppCustomImg" class="mascot-img" alt="Usopp pixel art" />
+        </button>
+        <div class="status-text">
+          <strong id="stampMessage">faltan 6 sellos para el cafecito</strong>
+          <span class="status-sub" id="stampSub">Toca a Usopp o un sello para marcar</span>
+        </div>
+      </div>
+
+      <div class="stamps-row" id="stampsRow"></div>
+
+      <div class="grid-header">
+        <span>meta: próximos 28 días</span>
+        <span id="totalSealsText">1 sello</span>
+      </div>
+      <div class="dot-grid" id="dotGrid"></div>
+
+      <div class="pill-actions">
+        <button class="pill-btn pill-white" onclick="sendWhatsApp()">WhatsApp</button>
+        <button class="pill-btn pill-glass" id="secondaryBtn" onclick="undoStamp()">deshacer</button>
+      </div>
+    </section>
+
+    <!-- Brújula Log Pose -->
+    <section class="card">
+      <div class="compass-wrap">
+        <div class="compass">
+          <div class="needle" id="needle"></div>
+          <div class="pin"></div>
+        </div>
+        <div class="compass-info">
+          <h3 id="targetName">Próxima cita sorpresa</h3>
+          <div class="compass-dist" id="distanceText">Esperando coordenadas</div>
+          <button class="mini-btn" onclick="setTarget()">Cambiar destino</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Radar de cercanía -->
+    <section class="card">
+      <div class="radar-row">
+        <div class="radar-dot" id="radarDot">🎯</div>
+        <div class="radar-info">
+          <h3>Radar de cercanía (&lt;10 m)</h3>
+          <p id="radarStatus">Apagado · +10 ฿/min al estar juntos</p>
+        </div>
+      </div>
+      <button class="btn-gold" id="radarBtn" onclick="toggleRadar()">Activar modo francotirador</button>
+    </section>
+
+    <!-- Tienda estilo Twitch / Kick -->
+    <section class="card">
+      <div class="rewards-title">Tienda de Berries (฿)</div>
+      <div id="rewardsList"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Cambia esto por tu número de WhatsApp en formato internacional (sin +, ej: 56912345678)
+    const WHATSAPP_NUMBER = "569XXXXXXXX";
+
+    // Opcional: si luego haces sprites PNG en Base64 de Usopp, pégalos aquí (data:image/png;base64,...)
+    const CUSTOM_SPRITES = {
+      happy: "",
+      suspicious: "",
+      radar: ""
+    };
+
+    const TOTAL_GOAL = 28;
+    const STAMPS_PER_COFFEE = 7;
+
+    const DEFAULT_REWARDS = [
+      { id: "peli", name: "Tú eliges la película", cost: 300 },
+      { id: "cafe", name: "Café o helado", cost: 800 },
+      { id: "maraton", name: "Maratón de One Piece + snacks", cost: 1200 },
+      { id: "cita", name: "Cita sorpresa completa", cost: 2500 }
+    ];
+
+    // Paleta 8-bit de Usopp (20x18 píxeles)
+    const PALETTE = {
+      ".": null,
+      "K": "#1b1411", // pelo / ojos / contorno
+      "B": "#6e5230", // pañuelo
+      "b": "#a8804e", // luz pañuelo
+      "G": "#334155", // marco lentes
+      "L": "#7dd3fc", // cristal lentes
+      "W": "#ffffff", // brillo / dientes
+      "S": "#eab689", // piel
+      "s": "#c4895c", // sombra piel / nariz
+      "C": "#f28482", // mejilla
+      "O": "#7c5329", // jardinera
+      "Y": "#facc15", // amarillo / lente francotirador
+      "A": "#38bdf8"  // gotita sudor / ping radar
+    };
+
+    const USOPP_SPRITES = {
+      happy: [
+        ".....BBBBBBB........",
+        "...BBbbbbbbbBB......",
+        "...BGGGGGGGGB.......",
+        "...BGWLGGWLGB.......",
+        "...BGLLGGLLGB.......",
+        "..KKBBBBBBBBK.......",
+        ".KKKSSKSSSKSS.......",
+        ".KKKSSKSSSKSS.......",
+        "..KKSCSSSSSSSSSSS...",
+        "..KKSSSSSSSSsssss...",
+        "...KSSSWWWWWs.......",
+        "...KSSSSSSSSs.......",
+        "....sSSSSSSs........",
+        "....OOYYYYOO........",
+        "...OOYOOOOYOO.......",
+        "...OOYOOOOYOO.......",
+        "....OOOOOOOO........",
+        "....KKK..KKK........"
+      ],
+      suspicious: [
+        ".....BBBBBBB........",
+        "...BBbbbbbbbBB......",
+        "...BGGGGGGGGB.......",
+        "...BGWLGGWLGB.......",
+        "...BGLLGGLLGB.......",
+        "..KKBBBBBBBBKA......",
+        ".KKKSSSSSSSSSA......",
+        ".KKKSKKSSSKKS.......",
+        "..KKSSSSSSSSSSSSS...",
+        "..KKSSSSSSSSsssss...",
+        "...KSSSKsKsKs.......",
+        "...KSSSSSSSSs.......",
+        "....sSSSSSSs........",
+        "....OOYYYYOO........",
+        "...OOYOOOOYOO.......",
+        "...OOYOOOOYOO.......",
+        "....OOOOOOOO........",
+        "....KKK..KKK........"
+      ],
+      radar: [
+        ".....BBBBBBB........",
+        "...BBbbbbbbbBB......",
+        "...BGGGGGGGGB.......",
+        "...BGWYGGWYGB.......",
+        "...BGYYGGYYGB.......",
+        "..KKBBBBBBBBK.......",
+        ".KKKSLKSSSKLS.......",
+        ".KKKSSKSSSKSS.......",
+        "..KKSSSSSSSSSSSSS..A",
+        "..KKSSSSSSSSsssss...",
+        "...KSSSSWWWSs.......",
+        "...KSSSSSSSSs.......",
+        "....sSSSSSSs........",
+        "....OOYYYYOO........",
+        "...OOYOOOOYOO.......",
+        "...OOYOOOOYOO.......",
+        "....OOOOOOOO........",
+        "....KKK..KKK........"
+      ]
+    };
+
+    // Estado guardado en localStorage
+    let totalSeals = Number(localStorage.getItem("up_seals") ?? 1);
+    let points = Number(localStorage.getItem("up_points") ?? 500);
+    let targetName = localStorage.getItem("up_target") ?? "Próxima cita sorpresa";
+    let angle = Number(localStorage.getItem("up_angle") ?? 35);
+    let redeemed = JSON.parse(localStorage.getItem("up_redeemed") ?? "[]");
+    let mood = totalSeals > 0 ? "happy" : "suspicious";
+    let radarOn = false;
+    let toastTimer = null;
+
+    function save() {
+      localStorage.setItem("up_seals", totalSeals);
+      localStorage.setItem("up_points", points);
+      localStorage.setItem("up_target", targetName);
+      localStorage.setItem("up_angle", angle);
+      localStorage.setItem("up_redeemed", JSON.stringify(redeemed));
+    }
+
+    function buzz(pattern) {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function drawUsopp(state) {
+      const canvas = document.getElementById("usoppCanvas");
+      const customImg = document.getElementById("usoppCustomImg");
+
+      if (CUSTOM_SPRITES[state]) {
+        canvas.style.display = "none";
+        customImg.src = CUSTOM_SPRITES[state];
+        customImg.style.display = "block";
+        return;
+      }
+
+      customImg.style.display = "none";
+      canvas.style.display = "block";
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, 20, 18);
+      const grid = USOPP_SPRITES[state] || USOPP_SPRITES.happy;
+      grid.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const color = PALETTE[row[x]];
+          if (color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      });
+    }
+
+    function render() {
+      document.getElementById("points").textContent = points;
+      document.getElementById("targetName").textContent = targetName;
+      document.getElementById("needle").style.transform = `rotate(${angle}deg)`;
+      document.getElementById("totalSealsText").textContent =
+        totalSeals === 1 ? "1 sello" : `${totalSeals} sellos`;
+
+      const cycleCount = totalSeals === 0 ? 0 : ((totalSeals - 1) % STAMPS_PER_COFFEE) + 1;
+      const missing = STAMPS_PER_COFFEE - cycleCount;
+      const coffees = Math.floor(totalSeals / STAMPS_PER_COFFEE);
+
+      const heroTitle = document.getElementById("heroTitle");
+      const stampMsg = document.getElementById("stampMessage");
+      const stampSub = document.getElementById("stampSub");
+      const secondaryBtn = document.getElementById("secondaryBtn");
+
+      if (radarOn) {
+        heroTitle.textContent = "Usopp en modo francotirador";
+        stampMsg.textContent = "buscando tu señal (<10 m)...";
+        stampSub.textContent = coffees > 0 ? `cafecitos ganados: ${coffees}` : "fuera de rango por ahora";
+        drawUsopp("radar");
+      } else if (mood === "suspicious") {
+        heroTitle.textContent = "¿Seguro, capitán?";
+        stampMsg.textContent =
+          totalSeals === 0
+            ? "faltan 7 sellos para el cafecito"
+            : `faltan ${missing} sellos para el cafecito`;
+        stampSub.textContent = "Usopp sospecha que quitaste un sello...";
+        drawUsopp("suspicious");
+      } else if (cycleCount === STAMPS_PER_COFFEE) {
+        heroTitle.textContent = "¡Cafecito desbloqueado!";
+        stampMsg.textContent = `¡completaste ${STAMPS_PER_COFFEE} sellos!`;
+        stampSub.textContent = "Mándame el aviso por WhatsApp para cobrarlo";
+        drawUsopp("happy");
+      } else {
+        heroTitle.textContent = totalSeals > 0 ? "¡Sello registrado!" : "¡Feliz Navidad!";
+        stampMsg.textContent =
+          missing === 1
+            ? "falta 1 sello para el cafecito"
+            : `faltan ${missing} sellos para el cafecito`;
+        stampSub.textContent =
+          coffees > 0
+            ? `cafecitos ganados: ${coffees} · toca a Usopp para sumar`
+            : "Toca a Usopp para sumar el próximo sello";
+        drawUsopp("happy");
+      }
+
+      if (totalSeals === 0) {
+        secondaryBtn.textContent = "sellar";
+        secondaryBtn.onclick = addStamp;
+      } else {
+        secondaryBtn.textContent = "deshacer";
+        secondaryBtn.onclick = undoStamp;
+      }
+
+      // Fila de 7 sellos
+      const stampsRow = document.getElementById("stampsRow");
+      stampsRow.innerHTML = "";
+      for (let i = 1; i <= STAMPS_PER_COFFEE; i++) {
+        const isReward = i === STAMPS_PER_COFFEE;
+        const filled = i <= cycleCount;
+        const slot = document.createElement("div");
+        slot.className = `stamp-slot ${filled ? "filled" : ""} ${isReward ? "reward-slot" : ""}`;
+        slot.onclick = filled && i === cycleCount ? undoStamp : addStamp;
+        slot.innerHTML = `
+          <div class="stamp-dot">${isReward ? "☕" : filled ? "★" : ""}</div>
+          <span class="stamp-label">${isReward ? "PREMIO" : i}</span>
+        `;
+        stampsRow.appendChild(slot);
+      }
+
+      // Mini grilla de 28 puntos
+      const dotGrid = document.getElementById("dotGrid");
+      dotGrid.innerHTML = "";
+      for (let i = 1; i <= TOTAL_GOAL; i++) {
+        const dot = document.createElement("div");
+        dot.className = `mini-dot ${i <= totalSeals ? "on" : ""}`;
+        dotGrid.appendChild(dot);
+      }
+
+      // Tienda de recompensas
+      const list = document.getElementById("rewardsList");
+      list.innerHTML = "";
+      DEFAULT_REWARDS.forEach(r => {
+        const isDone = redeemed.includes(r.id);
+        const canBuy = !isDone && points >= r.cost;
+        const row = document.createElement("div");
+        row.className = "reward";
+        row.innerHTML = `
+          <div>
+            <div class="reward-name">${r.name}</div>
+            <div class="reward-cost">${isDone ? "Canjeado ✓" : r.cost + " ฿"}</div>
+          </div>
+          <button class="redeem-btn" ${canBuy ? "" : "disabled"}>
+            ${isDone ? "Listo" : "Canjear"}
+          </button>
+        `;
+        row.querySelector("button").onclick = () => redeem(r);
+        list.appendChild(row);
+      });
+    }
+
+    function addStamp() {
+      if (totalSeals >= TOTAL_GOAL) {
+        showToast("¡Completaste los 28 días! 🏆");
+        return;
+      }
+      totalSeals += 1;
+      points += 50;
+      mood = "happy";
+      buzz([30, 20, 30]);
+      save();
+      render();
+      if (totalSeals % STAMPS_PER_COFFEE === 0) {
+        showToast("¡Cafecito desbloqueado! +50 ฿ ☕");
+      } else {
+        showToast("¡Sello listo! +50 ฿");
+      }
+    }
+
+    function undoStamp() {
+      if (totalSeals <= 0) return;
+      totalSeals -= 1;
+      points = Math.max(0, points - 50);
+      mood = "suspicious";
+      buzz(40);
+      save();
+      render();
+      showToast("Usopp te está mirando raro...");
+    }
+
+    function sendWhatsApp() {
+      const cycleCount = totalSeals === 0 ? 0 : ((totalSeals - 1) % STAMPS_PER_COFFEE) + 1;
+      let text = `¡Hola! Ya llevo ${totalSeals} sello(s) en el Log Pose de Usopp 🎯`;
+      if (totalSeals > 0 && cycleCount === STAMPS_PER_COFFEE) {
+        text = `¡Completé los ${STAMPS_PER_COFFEE} sellos en el Log Pose de Usopp! Gané un cafecito ☕`;
+      }
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    function redeem(reward) {
+      if (points < reward.cost || redeemed.includes(reward.id)) return;
+      points -= reward.cost;
+      redeemed.push(reward.id);
+      mood = "happy";
+      buzz([40, 25, 60]);
+      save();
+      render();
+      const msg = encodeURIComponent(
+        `¡Canjeé "${reward.name}" en el Log Pose de Usopp por ${reward.cost} ฿! 🎯`
+      );
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    }
+
+    function setTarget() {
+      const next = prompt("¿Dónde será nuestra próxima cita?", targetName);
+      if (next && next.trim()) {
+        targetName = next.trim();
+        angle = Math.floor(Math.random() * 360);
+        document.getElementById("distanceText").textContent = "Rumbo fijado · esperando cercanía";
+        buzz(25);
+        save();
+        render();
+      }
+    }
+
+    function toggleRadar() {
+      radarOn = !radarOn;
+      const dot = document.getElementById("radarDot");
+      const status = document.getElementById("radarStatus");
+      const btn = document.getElementById("radarBtn");
+
+      if (radarOn) {
+        buzz([40, 30, 40]);
+        dot.classList.add("active");
+        status.textContent = "Buscando señal (<10 m)... fuera de rango";
+        btn.textContent = "Pausar radar";
+      } else {
+        dot.classList.remove("active");
+        status.textContent = "Apagado · +10 ฿/min al estar juntos";
+        btn.textContent = "Activar modo francotirador";
+      }
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
