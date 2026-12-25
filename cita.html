@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuevo rumbo — Log Pose</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #132859 0%, #0c1836 65%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, #1f3c7a, #162b59);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 26px;
+      padding: 24px;
+      text-align: center;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 8px; }
+    p { color: #b8c7e8; font-size: 0.92rem; margin: 6px 0 18px; }
+    .place { color: #f5c542; font-weight: 800; font-size: 1.1rem; }
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 999px;
+      background: #f5c542;
+      color: #102042;
+      font-weight: 800;
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    .coords { margin-top: 14px; font-size: 0.78rem; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Nuevo destino en el Log Pose</h1>
+    <div class="place" id="placeName">Próxima cita</div>
+    <p id="hint">Si la app no se abrió sola, toca el botón de abajo.</p>
+    <a class="btn" id="openBtn" href="#">Abrir en LogPoseUsopp</a>
+    <div class="coords" id="coordsText"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const name = (params.get("name") || "Próxima cita").trim();
+    const lat = Number(params.get("lat"));
+    const lng = Number(params.get("lng"));
+
+    document.getElementById("placeName").textContent = name;
+
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      const deepLink =
+        `logpose://cita?name=${encodeURIComponent(name)}` +
+        `&lat=${encodeURIComponent(lat)}` +
+        `&lng=${encodeURIComponent(lng)}`;
+
+      document.getElementById("openBtn").href = deepLink;
+      document.getElementById("coordsText").textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      setTimeout(() => { window.location.href = deepLink; }, 250);
+    } else {
+      document.getElementById("hint").textContent = "Este enlace no trae coordenadas válidas.";
+      document.getElementById("openBtn").style.display = "none";
+    }
+  </script>
+</body>
+</html>
